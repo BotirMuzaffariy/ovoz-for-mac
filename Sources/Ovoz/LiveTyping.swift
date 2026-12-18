@@ -1,16 +1,39 @@
 import OvozCore
 
-/// The text one live dictation has typed at the cursor. Corrections press Backspace, so it must be
-/// stopped as soon as the cursor may have moved.
+/// Carries out the delivery of one live dictation.
 final class LiveTyping {
-    private var text = LiveText()
-    private(set) var isActive = true
+    private var delivery = LiveDelivery(focus: FocusReader.current())
 
-    func update(to newText: String, isFinal: Bool = false) {
-        guard isActive, let edit = text.update(to: newText, isFinal: isFinal) else { return }
+    var isTyping: Bool { delivery.isTyping }
+
+    /// - Returns: true if the text was not typed and should be shown on the screen.
+    func update(to text: String) -> Bool {
+        switch delivery.update(to: text, focus: FocusReader.current()) {
+        case .type(let edit): type(edit)
+        case .preview: return true
+        case .nothing: break
+        }
+        return false
+    }
+
+    /// - Returns: true if the text went to the clipboard only.
+    func finish(with text: String) -> Bool {
+        switch delivery.finish(with: text, focus: FocusReader.current()) {
+        case .type(let edit): type(edit)
+        case .paste: TextInserter.insert(text + " ")
+        case .copy:
+            TextInserter.copy(text)
+            return true
+        case .nothing: break
+        }
+        return false
+    }
+
+    func detach() { delivery.detach() }
+    func stop() { delivery.stop() }
+
+    private func type(_ edit: TextEdit) {
         Keyboard.deleteBackward(edit.deleteCount)
         Keyboard.type(edit.insert)
     }
-
-    func stop() { isActive = false }
 }

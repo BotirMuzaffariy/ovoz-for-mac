@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let escape: UInt16 = 53
     /// NX_DEVICERALTKEYMASK: the right Option key itself, whatever the left one does.
     private static let rightOptionMask: UInt = 0x40
+    private static let copiedMessage = "📋 Nusxalandi, ⌘V bosing"
+    private static let previewLength = 70
     private static let maxSeconds = 300.0
     /// Audio still in the microphone buffers when the key is released.
     private static let tailSeconds = 0.15
@@ -54,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         preload(language)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.interruptLive() }
+        ) { [weak self] _ in self?.detachLive() }
     }
 
     // MARK: - Hotkey
@@ -85,6 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Another app came to the front: keep listening, but type nothing there.
+    private func detachLive() {
+        finishing.forEach { $0.detach() }
+        live?.typing.detach()
+    }
+
     private func perform(_ action: HotkeyLogic.Action) {
         switch action {
         case .none: break
@@ -105,9 +113,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The cursor may have moved: live corrections would now delete the user's own text.
     private func interruptLive() {
-        finishing.forEach { $0.stop() }
-        finishing = []
-        guard live != nil else { return }
+        for typing in finishing where typing.isTyping { typing.stop() }
+        guard let live, live.typing.isTyping else { return }
         hotkey.reset()
         abandonRecording()
     }
@@ -175,8 +182,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .success(let text) where text.isEmpty:
             if !busy { hud.show("Nutq eshitilmadi", for: 1.5) }
         case .success(let text):
-            if !busy { hud.hide() }
-            TextInserter.insert(text + " ")
+            if FocusReader.current() == .notText {
+                TextInserter.copy(text)
+                hud.show(Self.copiedMessage, for: 4)
+            } else {
+                if !busy { hud.hide() }
+                TextInserter.insert(text + " ")
+            }
         case .failure(let error):
             hud.show("Xato: \(error.localizedDescription)", for: 4)
         }
@@ -197,10 +209,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             box.result = Result { LiveSession(recognizer: try recognizer(for: language), language: language) }
         }
         live = (typing, box)
-        try recorder.start { [recognition] samples in
+        try recorder.start { [recognition, weak self] samples in
             recognition.async {
                 guard let text = try? box.result?.get().push(samples) else { return }
-                DispatchQueue.main.async { typing.update(to: text) }
+                DispatchQueue.main.async {
+                    guard typing.update(to: text), let self, self.live?.typing === typing, !text.isEmpty else { return }
+                    self.hud.show("🔴 " + (text.count > Self.previewLength ? "…" : "") + text.suffix(Self.previewLength))
+                }
             }
         }
     }
@@ -215,8 +230,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if !busy { setIcon(.idle) }
                 switch result {
                 case .success(let text):
-                    typing.update(to: text.isEmpty ? "" : text + " ", isFinal: true)
-                    if !busy { text.isEmpty ? hud.show("Nutq eshitilmadi", for: 1.5) : hud.hide() }
+                    if typing.finish(with: text) {
+                        hud.show(Self.copiedMessage, for: 4)
+                    } else if !busy { text.isEmpty ? hud.show("Nutq eshitilmadi", for: 1.5) : hud.hide() }
                 case .failure(let error):
                     hud.show("Xato: \(error.localizedDescription)", for: 4)
                 }

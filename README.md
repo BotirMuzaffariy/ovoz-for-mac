@@ -66,7 +66,9 @@ The icon is red while the app is listening.
 ### Good to know
 
 - In live mode the app keeps correcting the latest words, so it is normal to see the end of the text being retyped.
-- In live mode, dictation stops if you type, click or switch to another app. Otherwise a correction could delete your own text.
+- If no text field has the focus, nothing is typed, so your words cannot trigger keyboard shortcuts. The text appears at the bottom of the screen and is copied to the clipboard at the end. Press `⌘V` where you want it.
+- Some apps do not tell macOS whether a text field has the focus. There the text is pasted once, when you finish.
+- While text is being typed live, dictation stops if you type or click. Otherwise a correction could delete your own text. If another app comes to the front, typing stops and the whole text is copied to the clipboard at the end.
 - After you release the key, give the last words about half a second to appear.
 - Autocorrect in some apps may garble live text. Use the other mode there.
 

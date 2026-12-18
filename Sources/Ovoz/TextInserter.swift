@@ -2,6 +2,12 @@ import AppKit
 
 /// Types text at the cursor of the active app: pastes it, then puts the old clipboard back.
 enum TextInserter {
+    /// Leaves the text on the clipboard for the user to paste.
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
     static func insert(_ text: String) {
         let board = NSPasteboard.general
         let saved = (board.pasteboardItems ?? []).map { item in
