@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Ovoz.app and installs it to ~/Applications.
+# Builds build/Ovoz.app and installs it to ~/Applications. With --no-install: only builds it.
 set -euo pipefail
 cd "$(dirname "$0")"
 TINYASR=../tinyasr
@@ -28,10 +28,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Ovoz "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
-cp -R Models "$APP/Contents/Resources/"
+cp -R Models LICENSE "$APP/Contents/Resources/"
 # A stable identity keeps the macOS permissions after a rebuild; ad-hoc ("-") loses them.
 IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
 codesign --force --sign "${IDENTITY:--}" "$APP"
+
+[ "${1:-}" = --no-install ] && exit
 
 pkill -x Ovoz || true
 mkdir -p ~/Applications

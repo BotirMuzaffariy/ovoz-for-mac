@@ -1,0 +1,29 @@
+# Pushing a tag like v1.0.0 builds the app and publishes it as a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./build.sh --no-install
+      - name: Test
+        run: swift test
+      - name: Package
+        run: |
+          codesign --verify --strict build/Ovoz.app
+          ditto -c -k --keepParent build/Ovoz.app Ovoz.zip
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Ovoz.zip --title "Ovoz $GITHUB_REF_NAME" --notes \
+            "Download **Ovoz.zip** and follow the [installation steps](https://github.com/$GITHUB_REPOSITORY#download). Needs macOS 14 or later on a Mac with Apple Silicon."

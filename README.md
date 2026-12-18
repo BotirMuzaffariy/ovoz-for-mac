@@ -4,6 +4,17 @@ Push-to-talk dictation for macOS: hold a key, speak, and the text is typed at th
 
 *Ovoz* means "voice" in Uzbek.
 
+## Download
+
+For a Mac with Apple Silicon (M1 or newer) and macOS 14 or later. Nothing else to install: the speech models are inside the app.
+
+1. Download **[Ovoz.zip](https://github.com/BotirMuzaffariy/ovoz-for-mac/releases/latest/download/Ovoz.zip)** and open it to unpack.
+2. Move **Ovoz** to your **Applications** folder.
+3. Open it. macOS will say that it cannot verify the app, because it is not notarized by Apple. Close the message, go to System Settings → Privacy & Security, scroll down and click **Open Anyway**. This is needed only once per version.
+4. Grant the [permissions](#permissions) below.
+
+When you update to a new version, you may have to turn Accessibility off and on again for Ovoz.
+
 ## Features
 
 - **Live typing:** words appear while you speak. You can also switch to typing the text once you finish.
@@ -15,24 +26,7 @@ Push-to-talk dictation for macOS: hold a key, speak, and the text is typed at th
 - Adds punctuation and capital letters.
 - Lives in the menu bar. The microphone is on only while you dictate.
 
-## Installation
-
-You need macOS 14 or later, Xcode (Swift 6) and [Homebrew](https://brew.sh). Tested on Apple Silicon (M1 Pro).
-
-```bash
-brew install rustup
-"$(brew --prefix rustup)/bin/rustup" default stable
-
-mkdir ovoz && cd ovoz
-git clone https://github.com/BotirMuzaffariy/ovoz-for-mac.git
-cd ovoz-for-mac
-./build.sh
-open ~/Applications/Ovoz.app
-```
-
-`build.sh` downloads the [tinyasr](https://github.com/dkaraush/tinyasr) speech recognition library and its models (about 70 MB) into a `tinyasr` folder next to this one, builds the app and installs it to `~/Applications`.
-
-### Permissions
+## Permissions
 
 The app needs two permissions on first launch:
 
@@ -40,8 +34,6 @@ The app needs two permissions on first launch:
 2. **Accessibility:** turn on **Ovoz** in System Settings → Privacy & Security → Accessibility. It is needed to notice the hotkey and to type the text.
 
 When everything is ready, "Ovoz tayyor" ("Ovoz is ready") appears at the bottom of the screen.
-
-> Without an "Apple Development" certificate on your Mac, you may have to grant Accessibility again each time you rebuild the app.
 
 ## Usage
 
@@ -81,6 +73,25 @@ The icon is red while the app is listening.
 ## Accuracy
 
 On 23 Uzbek recordings (285 seconds) from [FLEURS](https://huggingface.co/datasets/google/fleurs), about 10% of the words differed from the reference text, in both modes. This is a small test. See the tinyasr page for broader benchmarks.
+
+## Build from source
+
+If you would rather build the app yourself, you need macOS 14 or later, Xcode (Swift 6) and [Homebrew](https://brew.sh). Tested on Apple Silicon (M1 Pro).
+
+```bash
+brew install rustup
+"$(brew --prefix rustup)/bin/rustup" default stable
+
+mkdir ovoz && cd ovoz
+git clone https://github.com/BotirMuzaffariy/ovoz-for-mac.git
+cd ovoz-for-mac
+./build.sh
+open ~/Applications/Ovoz.app
+```
+
+`build.sh` downloads the [tinyasr](https://github.com/dkaraush/tinyasr) speech recognition library and its models (about 70 MB) into a `tinyasr` folder next to this one, builds the app and installs it to `~/Applications`.
+
+> Without an "Apple Development" certificate on your Mac, you may have to grant Accessibility again each time you rebuild the app.
 
 ## Development
 
